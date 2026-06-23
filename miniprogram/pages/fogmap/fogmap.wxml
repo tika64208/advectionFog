@@ -112,6 +112,10 @@
           <text class="prob-label">平流雾概率</text>
         </view>
         <view class="popup-details">
+          <view class="detail-row fog-type-row">
+            <text class="detail-label">状态</text>
+            <text class="detail-value">{{selectedPoint.fogTypeIcon}} {{selectedPoint.fogTypeName}}</text>
+          </view>
           <view class="detail-row">
             <text class="detail-label">温度</text>
             <text class="detail-value">{{selectedPoint.temp}}°C</text>

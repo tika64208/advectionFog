@@ -146,6 +146,14 @@
   color: var(--accent-cyan);
 }
 
+.fog-type {
+  margin-top: 12rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx solid var(--border-color);
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+
 /* 条件分析 */
 .conditions-section {
   margin-bottom: 24rpx;
@@ -305,6 +313,10 @@
   font-size: 20rpx;
 }
 
+.td.type {
+  font-size: 22rpx;
+}
+
 /* 图例 */
 .legend {
   margin-bottom: 24rpx;
@@ -340,6 +352,7 @@
 .legend-color.high { background: rgba(248, 113, 113, 0.4); }
 .legend-color.medium { background: rgba(251, 191, 36, 0.3); }
 .legend-color.low { background: rgba(52, 211, 153, 0.2); }
+.legend-color.rainy { background: rgba(56, 189, 248, 0.35); }
 
 /* 空状态 */
 .empty-state {

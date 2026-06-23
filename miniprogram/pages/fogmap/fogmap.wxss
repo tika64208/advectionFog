@@ -408,6 +408,11 @@
   font-size: 24rpx;
 }
 
+.fog-type-row {
+  padding-bottom: 10rpx;
+  border-bottom: 1rpx solid rgba(77, 212, 230, 0.16);
+}
+
 .detail-label {
   color: rgba(224, 231, 255, 0.6);
 }

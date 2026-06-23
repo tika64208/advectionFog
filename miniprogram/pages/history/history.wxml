@@ -52,6 +52,9 @@
       <view class="fog-peak" wx:if="{{peakFogTime}}">
         <text>最易成雾时段：{{peakFogTime}}</text>
       </view>
+      <view class="fog-type" wx:if="{{analysisFogType}}">
+        <text>{{analysisFogType.icon}} 峰值雾型：{{analysisFogType.name}}（可信度 {{analysisFogType.confidence}}%）</text>
+      </view>
     </view>
 
     <!-- 平流雾形成条件分析 -->
@@ -108,6 +111,7 @@
           <text class="th">温差</text>
           <text class="th">湿度</text>
           <text class="th">风速</text>
+          <text class="th">雾型</text>
           <text class="th">V4</text>
           <text class="th">级别</text>
         </view>
@@ -119,6 +123,7 @@
             <text class="td">{{item.diff}}°</text>
             <text class="td">{{item.humidity}}%</text>
             <text class="td">{{item.wind}}</text>
+            <text class="td type">{{item.fogTypeIcon}}</text>
             <text class="td prob">{{item.prob}}%</text>
             <text class="td risk">{{item.riskIcon}}</text>
           </view>
@@ -141,6 +146,10 @@
         <view class="legend-item">
           <view class="legend-color low"></view>
           <text>☀️ 低概率</text>
+        </view>
+        <view class="legend-item">
+          <view class="legend-color rainy"></view>
+          <text>状态：○无平流雾、☀️晴天雾、☁️阴天雾、☔降雨雾</text>
         </view>
       </view>
     </view>

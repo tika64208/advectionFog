@@ -107,8 +107,9 @@ export function fetchBatchWeatherData(points) {
     const longitudes = points.map(p => p.lon.toFixed(4)).join(',')
     
     const url = `${OPEN_METEO_API}?latitude=${latitudes}&longitude=${longitudes}` +
-      `&current=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m` +
-      `&timezone=auto`
+      `&current=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover,precipitation,rain,showers,weather_code` +
+      `&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,showers,weather_code` +
+      `&timezone=auto&forecast_days=2`
     
     console.log('批量请求URL:', url.substring(0, 100) + '...')
     

@@ -12,6 +12,18 @@
     <text class="wc-sub" wx:if="{{resultData.prediction.rawFogProbability != null}}">未修正雾指数约 {{resultData.prediction.rawFogProbability}}%，已按降水下调展示。</text>
   </view>
 
+  <!-- 平流雾细分 -->
+  <view class="fog-type-card card {{resultData.prediction.fogType.type}}" wx:if="{{resultData.prediction.fogType}}">
+    <view class="fog-type-header">
+      <text class="fog-type-icon">{{resultData.prediction.fogType.icon}}</text>
+      <view class="fog-type-main">
+        <text class="fog-type-name">{{resultData.prediction.fogType.name}}</text>
+        <text class="fog-type-confidence">分类可信度 {{resultData.prediction.fogType.confidence}}%</text>
+      </view>
+    </view>
+    <text class="fog-type-detail">{{resultData.prediction.fogType.detail}}</text>
+  </view>
+
   <!-- 雾预测结果 -->
   <view class="prediction-card card {{resultData.prediction.level}}">
     <view class="status-row">
@@ -103,6 +115,7 @@
           wx:key="time"
         >
           <text class="forecast-time">{{item.hour}}:00</text>
+          <text class="forecast-type">{{item.fogTypeIcon}}</text>
           <view class="forecast-bar">
             <view class="forecast-fill {{item.level}}" style="height: {{item.probability}}%"></view>
           </view>
@@ -123,7 +136,8 @@
         <text class="th">温差</text>
         <text class="th">湿度</text>
         <text class="th">风速</text>
-        <text class="th">概率</text>
+        <text class="th">雾型</text>
+        <text class="th">级别</text>
       </view>
       <view class="table-body">
         <view class="table-row {{item.riskClass}}" wx:for="{{hourlyDetailList}}" wx:key="hour">
@@ -133,6 +147,7 @@
           <text class="td {{item.diffClass}}">{{item.diff}}°</text>
           <text class="td">{{item.humidity}}%</text>
           <text class="td">{{item.wind}}</text>
+          <text class="td type">{{item.fogTypeIcon}}</text>
           <text class="td risk">{{item.riskIcon}}</text>
         </view>
       </view>
@@ -141,6 +156,8 @@
       <text class="legend-item">🌫️ 高概率</text>
       <text class="legend-item">☁️ 中概率</text>
       <text class="legend-item">☀️ 低概率</text>
+      <text class="legend-item">○ 无平流雾</text>
+      <text class="legend-item">☔ 降雨雾</text>
     </view>
   </view>
 

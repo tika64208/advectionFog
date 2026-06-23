@@ -119,6 +119,8 @@ Page({
         diffClass,
         humidity,
         wind,
+        fogTypeIcon: item.fogTypeIcon || '○',
+        fogTypeName: item.fogTypeName || '无平流雾',
         riskClass,
         riskIcon,
         probability: item.probability

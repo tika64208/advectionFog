@@ -6,7 +6,10 @@
 export const FOG_PROB_HIGH_MIN = 80
 export const FOG_PROB_MEDIUM_MIN = 60
 
-/** WMO：45/48 为雾；51–67 为毛毛雨/冻毛毛雨/雨；80–82 阵雨；95+ 雷暴 */
+/** WMO：0–3 为晴/多云/阴；45/48 为雾；51–67 为毛毛雨/冻毛毛雨/雨；80–82 阵雨；95+ 雷暴 */
+const WMO_CLEAR = new Set([0, 1])
+const WMO_PARTLY_CLOUDY = new Set([2])
+const WMO_OVERCAST = new Set([3])
 const WMO_FOG = new Set([45, 48])
 const WMO_DRIZZLE = new Set([51, 53, 55, 56, 57])
 const WMO_RAIN = new Set([61, 63, 65, 66, 67])
@@ -33,6 +36,29 @@ function hourlyWeatherCode(hourly, idx, fallbackCurrent) {
     return fallbackCurrent.weather_code
   }
   return null
+}
+
+function readHourlyValue(hourly, idx, key, fallbackCurrent) {
+  if (hourly && hourly[key] != null && hourly[key][idx] != null && !Number.isNaN(hourly[key][idx])) {
+    return hourly[key][idx]
+  }
+  if (fallbackCurrent && fallbackCurrent[key] != null && !Number.isNaN(fallbackCurrent[key])) {
+    return fallbackCurrent[key]
+  }
+  return null
+}
+
+function clampPercent(value) {
+  if (value == null || Number.isNaN(value)) return null
+  return Math.max(0, Math.min(100, Math.round(value)))
+}
+
+function cloudContextAt(hourly, idx, fallbackCurrent) {
+  const total = clampPercent(readHourlyValue(hourly, idx, 'cloud_cover', fallbackCurrent))
+  const low = clampPercent(readHourlyValue(hourly, idx, 'cloud_cover_low', fallbackCurrent))
+  const mid = clampPercent(readHourlyValue(hourly, idx, 'cloud_cover_mid', fallbackCurrent))
+  const high = clampPercent(readHourlyValue(hourly, idx, 'cloud_cover_high', fallbackCurrent))
+  return { total, low, mid, high }
 }
 
 /**
@@ -131,6 +157,143 @@ function applyRainFogAdjustment(rawProb, ctx) {
   let adj = Math.round(rawProb * ctx.multiplier)
   if (ctx.cap != null) adj = Math.min(adj, ctx.cap)
   return Math.max(0, Math.min(100, adj))
+}
+
+function confidenceFromSignals(base, signals) {
+  return Math.max(35, Math.min(95, Math.round(base + signals.reduce((sum, n) => sum + n, 0))))
+}
+
+/**
+ * 平流雾状态与雾型细分。
+ * 先由 T-Td/湿度/风等判断“是否具备平流雾潜势”；潜势不足时返回“无平流雾”，潜势足够时再用降水、云量和 WMO 天气码解释雾的天气背景。
+ * @returns {{type: 'none'|'clear'|'cloudy'|'rainy', name: string, shortName: string, icon: string, confidence: number, detail: string, metrics: object}}
+ */
+export function classifyAdvectionFogType(options) {
+  const {
+    weatherCode,
+    precipMm,
+    cloud = {},
+    weatherContext,
+    rawFogProbability = 0,
+    probability = 0,
+    tempDewDiff = null,
+    humidity = null
+  } = options || {}
+
+  const code = weatherCode != null ? weatherCode : -1
+  const p = precipMm != null && !Number.isNaN(precipMm) ? precipMm : 0
+  const totalCloud = cloud.total
+  const lowCloud = cloud.low
+  const midCloud = cloud.mid
+  const highCloud = cloud.high
+  const upperCloud = Math.max(midCloud != null ? midCloud : 0, highCloud != null ? highCloud : 0)
+  const hasCloudData = [totalCloud, lowCloud, midCloud, highCloud].some(v => v != null)
+  const saturated = (humidity != null && humidity >= 90) || (tempDewDiff != null && tempDewDiff <= 2)
+
+  const rainCode = WMO_DRIZZLE.has(code) || WMO_RAIN.has(code) || WMO_SHOWERS.has(code) || WMO_STORM.has(code)
+  const rainSignal = p >= 0.08 || (rainCode && p > 0) || (weatherContext && weatherContext.dominant === 'rain')
+  const fogObserved = WMO_FOG.has(code)
+  const fogPotential = rawFogProbability >= FOG_PROB_MEDIUM_MIN || probability >= FOG_PROB_MEDIUM_MIN || fogObserved
+  const metrics = { precipMm: p, cloud: { total: totalCloud, low: lowCloud, mid: midCloud, high: highCloud }, weatherCode: code >= 0 ? code : null }
+
+  if (!fogPotential) {
+    const weatherBg = rainSignal
+      ? `有降水信号（约 ${p.toFixed(1)} mm/h），但平流雾潜势不足，低能见度应优先按降水判断。`
+      : hasCloudData && (totalCloud != null && totalCloud >= 70)
+        ? `云量偏多（总云量 ${totalCloud}%），但 T-Td/湿度等成雾条件不足。`
+        : 'T-Td、湿度或风场组合不足，当前不支持平流雾形成。'
+
+    return {
+      type: 'none',
+      name: '无平流雾',
+      shortName: '无雾',
+      icon: '○',
+      confidence: confidenceFromSignals(58, [
+        rawFogProbability < 45 ? 12 : 0,
+        probability < 45 ? 10 : 0,
+        !saturated ? 8 : 0,
+        !fogObserved ? 5 : 0
+      ]),
+      detail: weatherBg,
+      metrics
+    }
+  }
+
+  if (rainSignal) {
+    const strongRain = p >= 0.5 || WMO_STORM.has(code) || code === 65 || code === 67 || code === 82
+    const detail = strongRain
+      ? `降水约 ${p.toFixed(1)} mm/h，近饱和低层与降雨共同造成低能见度；强降水时应优先按降雨低能见度核实。`
+      : `有微量到小雨/毛毛雨（约 ${p.toFixed(1)} mm/h），低层接近饱和，属于降雨背景下的平流雾或雨雾混合。`
+
+    return {
+      type: 'rainy',
+      name: '降雨雾',
+      shortName: '雨雾',
+      icon: '☔',
+      confidence: confidenceFromSignals(58, [
+        rainCode ? 12 : 0,
+        p >= 0.15 ? 10 : 0,
+        p >= 0.5 ? 8 : 0,
+        saturated ? 8 : 0,
+        rawFogProbability >= FOG_PROB_MEDIUM_MIN ? 6 : 0
+      ]),
+      detail,
+      metrics
+    }
+  }
+
+  const clearCode = WMO_CLEAR.has(code)
+  const partlyCloudyCode = WMO_PARTLY_CLOUDY.has(code)
+  const overcastCode = WMO_OVERCAST.has(code)
+  const mostlyClear = clearCode ||
+    (partlyCloudyCode && hasCloudData && upperCloud <= 35 && (totalCloud == null || totalCloud <= 50)) ||
+    (hasCloudData && (totalCloud == null || totalCloud <= 40) && upperCloud <= 35) ||
+    (hasCloudData && lowCloud != null && lowCloud >= 55 && upperCloud <= 25 && (totalCloud == null || totalCloud <= 65))
+  const mostlyCloudy = overcastCode ||
+    (hasCloudData && totalCloud != null && totalCloud >= 70) ||
+    (hasCloudData && midCloud != null && midCloud >= 45) ||
+    (hasCloudData && highCloud != null && highCloud >= 75)
+
+  if (mostlyCloudy && !mostlyClear) {
+    const cloudText = hasCloudData
+      ? `总云量 ${totalCloud != null ? totalCloud : '--'}%，中高云 ${upperCloud}%`
+      : '天气代码指示阴天或云量偏多'
+    return {
+      type: 'cloudy',
+      name: '阴天雾',
+      shortName: '阴雾',
+      icon: '☁️',
+      confidence: confidenceFromSignals(55, [
+        overcastCode ? 12 : 0,
+        totalCloud != null && totalCloud >= 80 ? 12 : 0,
+        midCloud != null && midCloud >= 45 ? 8 : 0,
+        saturated ? 8 : 0,
+        probability >= FOG_PROB_MEDIUM_MIN ? 5 : 0
+      ]),
+      detail: `${cloudText}，云层保温或低云层结明显，平流雾更可能以阴天低云/雾形式维持。`,
+      metrics
+    }
+  }
+
+  const clearText = hasCloudData
+    ? `总云量 ${totalCloud != null ? totalCloud : '--'}%，中高云 ${upperCloud}%`
+    : '无显著降水，且未见阴天信号'
+  return {
+    type: 'clear',
+    name: '晴天雾',
+    shortName: '晴雾',
+    icon: '☀️',
+    confidence: confidenceFromSignals(52, [
+      clearCode ? 12 : 0,
+      partlyCloudyCode ? 6 : 0,
+      totalCloud != null && totalCloud <= 35 ? 10 : 0,
+      hasCloudData && upperCloud <= 25 ? 8 : 0,
+      saturated ? 8 : 0,
+      probability >= FOG_PROB_MEDIUM_MIN ? 5 : 0
+    ]),
+    detail: `${clearText}，主要由暖湿气团平流、近地层饱和和风场持续共同触发。`,
+    metrics
+  }
 }
 
 /** 将 current 中降水折算为约 mm/h（Open-Meteo current 常带 interval 秒） */
@@ -488,6 +651,16 @@ export function calculateFogProbability(current, hourly, targetIdx) {
   const wcNow = hourlyWeatherCode(hourly, currentIdx, origCurrent)
   const weatherContext = classifyRainVsFog(wcNow, precipMm)
   probability = applyRainFogAdjustment(rawFogProbability, weatherContext)
+  const fogType = classifyAdvectionFogType({
+    weatherCode: wcNow,
+    precipMm,
+    cloud: cloudContextAt(hourly, currentIdx, origCurrent),
+    weatherContext,
+    rawFogProbability,
+    probability,
+    tempDewDiff,
+    humidity
+  })
 
   if (weatherContext.multiplier < 0.99) {
     conditions.push({
@@ -498,20 +671,29 @@ export function calculateFogProbability(current, hourly, targetIdx) {
     })
   }
 
+  conditions.push({
+    name: '雾型细分',
+    detail: `${fogType.name}：${fogType.detail}`,
+    status: fogType.confidence >= 70 ? 'met' : 'partial',
+    icon: fogType.icon
+  })
+
   // 确定概率等级（按降水修正后的指数）
   let level, description, levelText
   if (probability >= FOG_PROB_HIGH_MIN) {
     level = 'high'
     levelText = '高概率'
-    description = '当前气象条件非常有利于平流雾的形成。建议关注交通状况，出行时注意安全。'
+    description = `当前气象条件非常有利于平流雾的形成，雾型倾向为${fogType.name}。建议关注交通状况，出行时注意安全。`
   } else if (probability >= FOG_PROB_MEDIUM_MIN) {
     level = 'medium'
     levelText = '中概率'
-    description = '存在一定的平流雾形成可能。部分气象条件满足要求，建议持续关注天气变化。'
+    description = `存在一定的平流雾形成可能，雾型倾向为${fogType.name}。部分气象条件满足要求，建议持续关注天气变化。`
   } else {
     level = 'low'
     levelText = '低概率'
-    description = '当前气象条件不太有利于平流雾形成。天气条件可能随时变化，建议定期查看更新。'
+    description = fogType.type === 'none'
+      ? '当前处于无平流雾状态。天气条件可能随时变化，建议定期查看更新。'
+      : `当前气象条件不太有利于平流雾形成；若出现低能见度，雾型背景更接近${fogType.name}。天气条件可能随时变化，建议定期查看更新。`
   }
 
   if (weatherContext.dominant === 'rain' && ['light', 'moderate', 'heavy'].includes(weatherContext.rainLevel)) {
@@ -524,6 +706,7 @@ export function calculateFogProbability(current, hourly, targetIdx) {
     probability,
     rawFogProbability,
     weatherContext,
+    fogType,
     level,
     levelText,
     description,
@@ -638,6 +821,16 @@ function calculateHourlyProbabilities(hourly, overrideStart) {
     const wcH = hourlyWeatherCode(hourly, idx, null)
     const ctxH = classifyRainVsFog(wcH, precipH)
     const adjProb = applyRainFogAdjustment(rawProb, ctxH)
+    const fogTypeH = classifyAdvectionFogType({
+      weatherCode: wcH,
+      precipMm: precipH,
+      cloud: cloudContextAt(hourly, idx, null),
+      weatherContext: ctxH,
+      rawFogProbability: rawProb,
+      probability: adjProb,
+      tempDewDiff: diff,
+      humidity
+    })
 
     let level = 'low'
     if (adjProb >= FOG_PROB_HIGH_MIN) level = 'high'
@@ -651,6 +844,11 @@ function calculateHourlyProbabilities(hourly, overrideStart) {
       rawFogProbability: rawProb,
       phenomenonDominant: ctxH.dominant,
       rainLevel: ctxH.rainLevel,
+      fogType: fogTypeH.type,
+      fogTypeName: fogTypeH.name,
+      fogTypeShortName: fogTypeH.shortName,
+      fogTypeIcon: fogTypeH.icon,
+      fogTypeConfidence: fogTypeH.confidence,
       level
     })
   }
@@ -741,13 +939,21 @@ export function generateForecastSummary(hourlyProbabilities) {
   // 生成预报文本
   const pad = h => String(h).padStart(2, '0')
   const main = windows[0]
+  const typeCount = {}
+  for (const item of hourlyProbabilities) {
+    const inMainWindow = item.dataIndex >= main.startIdx && item.dataIndex < main.startIdx + main.hours
+    if (inMainWindow && item.level === main.level && item.fogTypeName) {
+      typeCount[item.fogTypeName] = (typeCount[item.fogTypeName] || 0) + 1
+    }
+  }
+  const mainFogType = Object.keys(typeCount).sort((a, b) => typeCount[b] - typeCount[a])[0]
   let alert
 
   if (currentInFog) {
     alert = {
       type: 'ongoing',
       level: 'high',
-      title: '平流雾正在发生',
+      title: mainFogType ? `${mainFogType}正在发生` : '平流雾正在发生',
       message: `当前正处于高概率时段，预计持续至 ${pad(main.endHour)}:00（共${main.hours}小时，峰值${main.peakProb}%约${pad(main.peakHour)}:00）`,
       icon: '🌫️'
     }
@@ -756,7 +962,7 @@ export function generateForecastSummary(hourlyProbabilities) {
     alert = {
       type: 'upcoming',
       level: 'high',
-      title: `${hoursUntil}小时后将出现平流雾`,
+      title: `${hoursUntil}小时后将出现${mainFogType || '平流雾'}`,
       message: `预计 ${pad(main.startHour)}:00 至 ${pad(main.endHour)}:00 为高概率时段（持续${main.hours}小时，峰值${main.peakProb}%约${pad(main.peakHour)}:00）`,
       icon: '⚠️'
     }
@@ -764,7 +970,7 @@ export function generateForecastSummary(hourlyProbabilities) {
     alert = {
       type: 'watch',
       level: 'medium',
-      title: '关注：有雾形成条件',
+      title: `关注：有${mainFogType || '雾'}形成条件`,
       message: `${pad(main.startHour)}:00 至 ${pad(main.endHour)}:00 持续${main.hours}小时中概率（峰值${main.peakProb}%）`,
       icon: '☁️'
     }

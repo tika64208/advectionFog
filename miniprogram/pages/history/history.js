@@ -105,7 +105,7 @@ Page({
   fetchHistoryData(lat, lon, date) {
     return new Promise((resolve, reject) => {
       wx.request({
-        url: `${ARCHIVE_API}?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover_mid&timezone=Asia/Shanghai`,
+        url: `${ARCHIVE_API}?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,showers,weather_code&timezone=Asia/Shanghai`,
         method: 'GET',
         timeout: 15000,
         success: (res) => {
@@ -167,6 +167,8 @@ Page({
         humidity: humidities[i],
         wind: (winds[i] / 3.6).toFixed(1),
         prob,
+        fogTypeIcon: v4Item ? v4Item.fogTypeIcon : '○',
+        fogTypeName: v4Item ? v4Item.fogTypeName : '无平流雾',
         riskClass,
         riskIcon
       })
@@ -229,6 +231,7 @@ Page({
       hourlyList,
       analysisHour: String(peakIdx).padStart(2, '0'),
       analysisProbability: analysis.probability,
+      analysisFogType: analysis.fogType,
       analysisConditions: analysis.conditions
     })
   },

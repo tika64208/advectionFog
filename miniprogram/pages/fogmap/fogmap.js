@@ -2,7 +2,7 @@
  * 概率地图页 - 显示附近区域的平流雾概率分布
  */
 import { fetchBatchWeatherData, reverseGeocode } from '../../utils/api'
-import { FOG_PROB_HIGH_MIN, FOG_PROB_MEDIUM_MIN } from '../../utils/fog-calculator'
+import { calculateFogProbability, FOG_PROB_HIGH_MIN, FOG_PROB_MEDIUM_MIN } from '../../utils/fog-calculator'
 
 Page({
   data: {
@@ -203,7 +203,9 @@ Page({
           dewpoint: '--',
           diff: '--',
           humidity: '--',
-          windSpeed: '--'
+          windSpeed: '--',
+          fogTypeName: '无平流雾',
+          fogTypeIcon: '○'
         }
       }
       
@@ -215,7 +217,8 @@ Page({
       const windSpeed = windSpeedKmh / 3.6
       const diff = temp - dewpoint
       
-      const probability = this.calculateFogProbability(temp, dewpoint, humidity, windSpeed)
+      const prediction = calculateFogProbability(current, weather.hourly)
+      const probability = prediction.probability
       
       let level = 'low'
       if (probability >= FOG_PROB_HIGH_MIN) level = 'high'
@@ -229,35 +232,14 @@ Page({
         dewpoint: dewpoint.toFixed(1),
         diff: diff.toFixed(1),
         humidity,
-        windSpeed: windSpeed.toFixed(1)
+        windSpeed: windSpeed.toFixed(1),
+        rawFogProbability: prediction.rawFogProbability,
+        fogTypeName: prediction.fogType ? prediction.fogType.name : '无平流雾',
+        fogTypeIcon: prediction.fogType ? prediction.fogType.icon : '○',
+        fogTypeDetail: prediction.fogType ? prediction.fogType.detail : '',
+        weatherContext: prediction.weatherContext
       }
     })
-  },
-
-  calculateFogProbability(temp, dewpoint, humidity, windSpeed) {
-    let prob = 0
-    const diff = temp - dewpoint
-    
-    if (diff <= 1) prob += 35
-    else if (diff <= 2) prob += 28
-    else if (diff <= 3) prob += 20
-    else if (diff <= 5) prob += 8
-    
-    if (humidity >= 95) prob += 25
-    else if (humidity >= 90) prob += 20
-    else if (humidity >= 85) prob += 15
-    else if (humidity >= 75) prob += 8
-    
-    if (windSpeed >= 2 && windSpeed <= 7) prob += 20
-    else if (windSpeed > 7 && windSpeed <= 10) prob += 10
-    else if (windSpeed >= 1 && windSpeed < 2) prob += 8
-
-    // V4: 饱和气团高风速修正
-    if (windSpeed > 7 && humidity >= 95 && diff <= 1) {
-      prob += 8
-    }
-
-    return Math.min(100, prob)
   },
 
   generateCircles(gridData, rangeKm, gridSize) {
