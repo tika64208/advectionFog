@@ -1,0 +1,116 @@
+[
+  {
+    "id": "xiamen-2026-06-29-sunset-wet-full-cloud",
+    "city": "厦门",
+    "target": "sunset",
+    "observed": "low",
+    "expectedMaxLevel": "low",
+    "expectedMaxProbability": 44,
+    "dateConfidence": "high",
+    "note": "用户实况反馈：2026-06-29 厦门天空基本不可看且仍在下大雨；使用当天晚霞窗口 forecast 数据固化为湿厚满云边界样本，要求不能报到中高概率。",
+    "source": "user-observation",
+    "weatherData": {
+      "current": {
+        "time": "2026-06-29T10:15"
+      },
+      "daily": {
+        "sunrise": ["2026-06-29T05:22", "2026-06-30T05:22"],
+        "sunset": ["2026-06-29T19:00", "2026-06-30T19:00"]
+      },
+      "hourly": {
+        "time": ["2026-06-29T19:00"],
+        "temperature_2m": [28],
+        "relative_humidity_2m": [91],
+        "dew_point_2m": [26],
+        "wind_speed_10m": [14],
+        "wind_direction_10m": [170],
+        "visibility": [10540],
+        "cloud_cover": [95],
+        "cloud_cover_low": [17],
+        "cloud_cover_mid": [9],
+        "cloud_cover_high": [93],
+        "precipitation": [0.1],
+        "rain": [0],
+        "showers": [0],
+        "weather_code": [51]
+      }
+    }
+  },
+  {
+    "id": "xiamen-current-heavy-rain-before-sunset",
+    "city": "厦门",
+    "target": "sunset",
+    "observed": "low",
+    "expectedMaxLevel": "low",
+    "expectedMaxProbability": 44,
+    "dateConfidence": "high",
+    "note": "当前强降雨距离晚霞窗口不足8小时，且窗口仍为高湿满云/低云背景时，不应给中概率以上。",
+    "source": "user-observation",
+    "weatherData": {
+      "current": {
+        "time": "2026-06-29T13:00",
+        "precipitation": 2.2,
+        "rain": 2.2,
+        "showers": 0,
+        "weather_code": 63
+      },
+      "daily": {
+        "sunrise": ["2026-06-29T05:22", "2026-06-30T05:22"],
+        "sunset": ["2026-06-29T19:00", "2026-06-30T19:00"]
+      },
+      "hourly": {
+        "time": ["2026-06-29T19:00"],
+        "temperature_2m": [28],
+        "relative_humidity_2m": [90],
+        "dew_point_2m": [26],
+        "wind_speed_10m": [12],
+        "wind_direction_10m": [170],
+        "visibility": [9000],
+        "cloud_cover": [92],
+        "cloud_cover_low": [18],
+        "cloud_cover_mid": [18],
+        "cloud_cover_high": [86],
+        "precipitation": [0],
+        "rain": [0],
+        "showers": [0],
+        "weather_code": [3]
+      }
+    }
+  },
+  {
+    "id": "xiamen-2026-06-30-sunrise-low-cloud-full-cloud",
+    "city": "厦门",
+    "target": "sunrise",
+    "observed": "low",
+    "expectedMaxLevel": "medium",
+    "dateConfidence": "medium",
+    "note": "同一轮 forecast 中明晨朝霞窗口低云约35%、湿度约96%、能见度偏低；作为低云高湿遮挡边界样本。",
+    "source": "forecast-boundary",
+    "weatherData": {
+      "current": {
+        "time": "2026-06-29T10:15"
+      },
+      "daily": {
+        "sunrise": ["2026-06-29T05:22", "2026-06-30T05:22"],
+        "sunset": ["2026-06-29T19:00", "2026-06-30T19:00"]
+      },
+      "hourly": {
+        "time": ["2026-06-30T05:00"],
+        "temperature_2m": [26],
+        "relative_humidity_2m": [96],
+        "dew_point_2m": [25],
+        "wind_speed_10m": [10],
+        "wind_direction_10m": [165],
+        "visibility": [3380],
+        "cloud_cover": [96],
+        "cloud_cover_low": [35],
+        "cloud_cover_mid": [20],
+        "cloud_cover_high": [94],
+        "precipitation": [0],
+        "rain": [0],
+        "showers": [0],
+        "weather_code": [3]
+      }
+    }
+  }
+]

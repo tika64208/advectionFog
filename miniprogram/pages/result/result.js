@@ -2,10 +2,17 @@
  * 结果页
  */
 import { generateForecastSummary } from '../../utils/fog-calculator'
+import {
+  buildCloudTrend,
+  findCurrentHourlyIndex,
+  formatCoordinate,
+  formatWindSpeedMs,
+  getCloudAtIndex
+} from '../../utils/weather-format'
 
 Page({
   data: {
-    resultData: null,
+    fogData: null,
     statusIcon: '',
     tempDewDiff: '',
     windSpeed: '',
@@ -18,12 +25,12 @@ Page({
 
   onLoad() {
     const app = getApp()
-    const resultData = app.globalData.resultData
+    const fogData = app.globalData.fogResultData
 
-    if (resultData) {
+    if (fogData) {
       // 计算派生数据
-      const tempDewDiff = (resultData.current.temperature_2m - resultData.current.dew_point_2m).toFixed(1)
-      const windSpeed = (resultData.current.wind_speed_10m / 3.6).toFixed(1)
+      const tempDewDiff = (fogData.current.temperature_2m - fogData.current.dew_point_2m).toFixed(1)
+      const windSpeed = formatWindSpeedMs(fogData.current.wind_speed_10m)
       
       // 状态图标
       const statusIcons = {
@@ -33,36 +40,41 @@ Page({
       }
 
       // 生成逐时详细数据
-      const hourlyDetailList = this.generateHourlyDetail(resultData)
+      const hourlyDetailList = this.generateHourlyDetail(fogData)
 
       // 生成云量数据
       const { cloudData, cloudTrendList } = this.generateCloudData()
 
-      const latStr = Number(resultData.location.lat).toFixed(4)
-      const lonStr = Number(resultData.location.lon).toFixed(4)
+      const latStr = formatCoordinate(fogData.location.lat)
+      const lonStr = formatCoordinate(fogData.location.lon)
 
       // 生成预报摘要
-      const forecast = generateForecastSummary(resultData.prediction.hourlyProbabilities)
+      const forecast = generateForecastSummary(fogData.prediction.hourlyProbabilities)
+      const additionalForecastWindows = forecast.windows.slice(1).map(item => ({
+        ...item,
+        levelText: item.level === 'high' ? '高' : '中',
+        startHourText: String(item.startHour).padStart(2, '0')
+      }))
 
       this.setData({
-        resultData,
+        fogData,
         tempDewDiff,
         windSpeed,
         latStr,
         lonStr,
-        statusIcon: statusIcons[resultData.prediction.level],
+        statusIcon: statusIcons[fogData.prediction.level],
         hourlyDetailList,
         cloudData,
         cloudTrendList,
         forecastAlert: forecast.alert,
-        forecastWindows: forecast.windows
+        forecastWindows: additionalForecastWindows
       })
     }
   },
 
   // 生成逐时详细数据列表（从当前小时开始）
-  generateHourlyDetail(resultData) {
-    const { hourlyProbabilities } = resultData.prediction
+  generateHourlyDetail(fogData) {
+    const { hourlyProbabilities } = fogData.prediction
     if (!hourlyProbabilities || hourlyProbabilities.length === 0) {
       return []
     }
@@ -84,8 +96,7 @@ Page({
         temp = hourlyData.temperature_2m[idx]?.toFixed(1) || '--'
         dew = hourlyData.dew_point_2m[idx]?.toFixed(1) || '--'
         humidity = hourlyData.relative_humidity_2m[idx] || '--'
-        const windKmh = hourlyData.wind_speed_10m[idx] || 0
-        wind = (windKmh / 3.6).toFixed(1)
+        wind = formatWindSpeedMs(hourlyData.wind_speed_10m[idx])
       }
 
       // 计算温差
@@ -144,45 +155,9 @@ Page({
       return { cloudData: null, cloudTrendList: [] }
     }
 
-    // 找到当前小时在数据中的索引
-    const now = new Date()
-    const currentHour = now.getHours()
-    let startIndex = 0
-    
-    // 遍历找到当前小时对应的索引
-    for (let i = 0; i < hourlyData.time.length; i++) {
-      const dataTime = new Date(hourlyData.time[i])
-      if (dataTime.getHours() === currentHour && 
-          dataTime.getDate() === now.getDate()) {
-        startIndex = i
-        break
-      }
-    }
-
-    // 当前云量（取当前小时的数据）
-    const cloudData = {
-      current: hourlyData.cloud_cover[startIndex] || 0,
-      low: hourlyData.cloud_cover_low ? hourlyData.cloud_cover_low[startIndex] : 0,
-      mid: hourlyData.cloud_cover_mid ? hourlyData.cloud_cover_mid[startIndex] : 0,
-      high: hourlyData.cloud_cover_high ? hourlyData.cloud_cover_high[startIndex] : 0
-    }
-
-    // 从当前小时开始，未来24小时趋势
-    const cloudTrendList = []
-    const maxLength = hourlyData.cloud_cover.length
-    const count = Math.min(24, maxLength - startIndex)
-    
-    for (let i = 0; i < count; i++) {
-      const idx = startIndex + i
-      const time = new Date(hourlyData.time[idx])
-      cloudTrendList.push({
-        hour: String(time.getHours()).padStart(2, '0'),
-        total: hourlyData.cloud_cover[idx] || 0,
-        low: hourlyData.cloud_cover_low ? hourlyData.cloud_cover_low[idx] : 0,
-        mid: hourlyData.cloud_cover_mid ? hourlyData.cloud_cover_mid[idx] : 0,
-        high: hourlyData.cloud_cover_high ? hourlyData.cloud_cover_high[idx] : 0
-      })
-    }
+    const startIndex = findCurrentHourlyIndex(hourlyData)
+    const cloudData = getCloudAtIndex(hourlyData, startIndex)
+    const cloudTrendList = buildCloudTrend(hourlyData, startIndex)
 
     return { cloudData, cloudTrendList }
   },
@@ -200,10 +175,10 @@ Page({
 
   // 分享
   onShareAppMessage() {
-    const { resultData } = this.data
-    if (resultData) {
+    const { fogData } = this.data
+    if (fogData) {
       return {
-        title: `${resultData.location.name} 平流雾${resultData.prediction.levelText}`,
+        title: `${fogData.location.name} 平流雾${fogData.prediction.levelText}`,
         path: '/pages/index/index'
       }
     }
@@ -214,9 +189,9 @@ Page({
   },
 
   onShareTimeline() {
-    const { resultData } = this.data
+    const { fogData } = this.data
     return {
-      title: resultData ? `${resultData.location.name} 平流雾预测` : '雾境 - 平流雾智能预测'
+      title: fogData ? `${fogData.location.name} 平流雾预测` : '雾境 - 平流雾智能预测'
     }
   }
 })

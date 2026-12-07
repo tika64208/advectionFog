@@ -2,8 +2,10 @@
   "pages": [
     "pages/index/index",
     "pages/result/result",
+    "pages/glowresult/glowresult",
     "pages/history/history",
-    "pages/fogmap/fogmap"
+    "pages/fogmap/fogmap",
+    "pages/glowmap/glowmap"
   ],
   "window": {
     "navigationBarBackgroundColor": "#0a1628",
@@ -17,7 +19,7 @@
   "lazyCodeLoading": "requiredComponents",
   "permission": {
     "scope.userLocation": {
-      "desc": "用于获取您的位置以查询当地平流雾预测"
+      "desc": "用于获取您的位置以查询当地平流雾或霞光预测"
     }
   },
   "requiredPrivateInfos": [

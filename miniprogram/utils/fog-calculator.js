@@ -193,7 +193,7 @@ export function classifyAdvectionFogType(options) {
   const rainCode = WMO_DRIZZLE.has(code) || WMO_RAIN.has(code) || WMO_SHOWERS.has(code) || WMO_STORM.has(code)
   const rainSignal = p >= 0.08 || (rainCode && p > 0) || (weatherContext && weatherContext.dominant === 'rain')
   const fogObserved = WMO_FOG.has(code)
-  const fogPotential = rawFogProbability >= FOG_PROB_MEDIUM_MIN || probability >= FOG_PROB_MEDIUM_MIN || fogObserved
+  const fogPotential = probability >= FOG_PROB_MEDIUM_MIN || fogObserved
   const metrics = { precipMm: p, cloud: { total: totalCloud, low: lowCloud, mid: midCloud, high: highCloud }, weatherCode: code >= 0 ? code : null }
 
   if (!fogPotential) {

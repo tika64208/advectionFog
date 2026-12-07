@@ -9,10 +9,31 @@
   <!-- 头部 -->
   <view class="header">
     <view class="logo">
-      <text class="logo-icon">☁️</text>
+      <text class="logo-icon">{{modeMeta.logoIcon}}</text>
       <text class="logo-text">雾境</text>
     </view>
-    <text class="tagline">平流雾智能预测系统</text>
+    <text class="tagline">{{modeMeta.subtitle}}</text>
+  </view>
+
+  <!-- 观测目标 -->
+  <view class="mode-section card">
+    <text class="section-title">选择观测目标</text>
+    <view class="mode-switch">
+      <view class="mode-option {{forecastMode === 'fog' ? 'active' : ''}}" bindtap="setForecastMode" data-mode="fog">
+        <text class="mode-icon">🌫️</text>
+        <view class="mode-copy">
+          <text class="mode-title">平流雾</text>
+          <text class="mode-desc">低能见度与雾型判断</text>
+        </view>
+      </view>
+      <view class="mode-option {{forecastMode === 'glow' ? 'active' : ''}}" bindtap="setForecastMode" data-mode="glow">
+        <text class="mode-icon">🌅</text>
+        <view class="mode-copy">
+          <text class="mode-title">朝霞晚霞</text>
+          <text class="mode-desc">日出日落霞光窗口</text>
+        </view>
+      </view>
+    </view>
   </view>
 
   <!-- 搜索区域 -->
@@ -20,7 +41,7 @@
     <view class="input-group">
       <input 
         class="search-input" 
-        placeholder="输入城市名称或地址..."
+        placeholder="{{modeMeta.searchPlaceholder}}"
         placeholder-class="placeholder"
         value="{{searchQuery}}"
         bindinput="onInputChange"
@@ -39,7 +60,7 @@
   </view>
 
   <!-- 快速预报横幅 -->
-  <view class="quick-alert card {{quickAlert.level}}" wx:if="{{quickAlert}}" bindtap="onCityTap" data-city="{{hotCities[2]}}">
+  <view class="quick-alert card {{quickAlert.level}}" wx:if="{{quickAlert && forecastMode === 'fog'}}" bindtap="onCityTap" data-city="{{hotCities[2]}}">
     <view class="quick-alert-header">
       <text class="quick-alert-icon">{{quickAlert.icon}}</text>
       <view class="quick-alert-text">
@@ -51,13 +72,28 @@
     <text class="quick-alert-message">{{quickAlert.message}}</text>
   </view>
 
+  <view class="quick-alert glow card {{quickGlow.level}}" wx:if="{{quickGlow && forecastMode === 'glow'}}" bindtap="onCityTap" data-city="{{hotCities[2]}}">
+    <view class="quick-alert-header">
+      <text class="quick-alert-icon">{{quickGlow.icon}}</text>
+      <view class="quick-alert-text">
+        <text class="quick-alert-city">{{quickCity}}</text>
+        <text class="quick-alert-title">{{quickGlow.title}}</text>
+      </view>
+      <text class="quick-alert-arrow">›</text>
+    </view>
+    <text class="quick-alert-message">{{quickGlow.message}}</text>
+  </view>
+
   <!-- 功能入口 -->
   <view class="feature-entry card">
-    <view class="feature-item" bindtap="goToFogMap">
+    <view class="feature-item" bindtap="goToProbabilityMap">
       <text class="feature-icon">🗺️</text>
       <view class="feature-info">
-        <text class="feature-title">概率地图</text>
-        <text class="feature-desc">查看附近50公里平流雾概率分布</text>
+        <view class="feature-title-row">
+          <text class="feature-title">概率地图</text>
+          <text class="feature-badge" wx:if="{{modeMeta.mapBadge}}">{{modeMeta.mapBadge}}</text>
+        </view>
+        <text class="feature-desc">{{modeMeta.mapDesc}}</text>
       </view>
       <text class="feature-arrow">›</text>
     </view>
@@ -66,7 +102,7 @@
       <text class="feature-icon">📅</text>
       <view class="feature-info">
         <text class="feature-title">历史查询</text>
-        <text class="feature-desc">查询任意日期的气象数据</text>
+        <text class="feature-desc">{{modeMeta.historyDesc}}</text>
       </view>
       <text class="feature-arrow">›</text>
     </view>
@@ -90,24 +126,12 @@
 
   <!-- 科普信息 -->
   <view class="info-section">
-    <view class="info-card card">
-      <text class="info-title">什么是平流雾？</text>
-      <text class="info-text">平流雾是当暖湿空气水平流经较冷的下垫面时，空气底层逐渐冷却至露点温度以下而形成的雾。常见于沿海地区，特别是春季和初夏时节。</text>
-    </view>
-    
-    <view class="info-card card">
-      <text class="info-title">形成条件</text>
-      <view class="condition-list">
-        <text class="condition-item">◇ 暖湿气流流经冷的下垫面</text>
-        <text class="condition-item">◇ 温度与露点差小于3°C</text>
-        <text class="condition-item">◇ 风速适中（2-7 m/s）</text>
-        <text class="condition-item">◇ 大气层结稳定</text>
+    <view class="info-card card" wx:for="{{modeMeta.infoCards}}" wx:key="title">
+      <text class="info-title">{{item.title}}</text>
+      <text class="info-text" wx:if="{{item.text}}">{{item.text}}</text>
+      <view class="condition-list" wx:if="{{item.items}}">
+        <text class="condition-item" wx:for="{{item.items}}" wx:for-item="condition" wx:key="*this">◇ {{condition}}</text>
       </view>
-    </view>
-    
-    <view class="info-card card">
-      <text class="info-title">☁️ 云量与平流雾</text>
-      <text class="info-text">低云量高时，地面附近水汽充足，配合其他条件更易形成平流雾。本应用提供三层云量预测（高云/中云/低云），帮助判断雾形成条件。</text>
     </view>
   </view>
 

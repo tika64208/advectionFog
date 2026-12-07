@@ -7,9 +7,11 @@
 ## 功能
 
 - **实时预测** — 输入城市名称或使用定位，获取当前平流雾概率及等级
+- **霞光预测** — 结合日出日落、分层云量、降水和能见度，预测朝霞/晚霞概率
+- **观测目标选择** — 首页选择平流雾或朝霞晚霞，并进入对应独立详情页
 - **逐时预报** — 未来 24 小时逐时雾概率趋势
-- **概率地图** — 以当前位置为中心，展示周边区域平流雾概率分布
-- **历史记录** — 保存查询历史，方便回顾对比
+- **概率地图** — 平流雾展示附近雾概率分布，霞光展示日出/日落窗口概率分布
+- **历史查询** — 按日期和城市回看平流雾或朝霞晚霞分析
 - **联系作者** — 使用小程序客服消息，用户可在小程序内发起会话向作者发消息
 
 ## 预测算法
@@ -45,14 +47,58 @@
     ├── app.js / app.json / app.wxss
     ├── utils/
     │   ├── fog-calculator.js   # 核心预测算法
+    │   ├── glow-calculator.js  # 朝霞/晚霞预测算法
+    │   ├── glow-map-calculator.js # 霞光地图网格与方向扇区算法
+    │   ├── weather-format.js   # 页面天气展示格式工具
     │   ├── api.js              # API 调用封装
     │   └── cities.js           # 内置城市数据库
     └── pages/
         ├── index/              # 首页（城市搜索）
         ├── result/             # 预测结果
-        ├── fogmap/             # 概率地图
-        └── history/            # 历史记录
+        ├── glowresult/         # 朝霞/晚霞预测结果
+        ├── fogmap/             # 平流雾概率地图
+        ├── glowmap/            # 霞光概率地图
+        └── history/            # 历史查询
 ```
+
+## 架构边界
+
+- `fog-calculator.js` 和 `glow-calculator.js` 分别承载平流雾与霞光算法，页面只消费各自结果。
+- `fogmap` 与 `glowmap` 是两个独立页面：前者只展示平流雾概率/雾型，后者只展示朝霞/晚霞概率。
+- `glow-calculator.js` 使用分层云量、红光通透、几何照射、降水和云量趋势评分；几何照射使用 `D≈226×√h` 估算云底所需无云视距。
+- `glow-map-calculator.js` 独立负责霞光网格、日出/日落方向扇区、远端射线扫描和地图点位概率修正，不引用平流雾算法。
+- `pages/result` 只展示平流雾，`pages/glowresult` 只展示霞光，不共享页面状态。
+- `app.globalData` 使用 `fogResultData` 与 `glowResultData` 分槽存储，避免旧的混合结果对象。
+- `weather-format.js` 只处理坐标、风速、当前云量等展示格式，不承载预测算法。
+- 首页概率地图入口按观测目标分别跳转 `fogmap` / `glowmap`，避免在同一 marker 中混合两个领域解释。
+
+## 校准
+
+霞光算法可使用公开报道样本回测：
+
+```bash
+node scripts/calibrate-glow.mjs
+```
+
+校准样本位于 `calibration/glow-cases.json`。其中 `observed` 记录实际报道强度，`expectedLevel` 记录在 Open-Meteo 网格数据约束下模型应达到的最低等级。
+
+湿厚云误报边界可运行：
+
+```bash
+node scripts/check-glow-boundaries.mjs
+```
+
+边界样本位于 `calibration/glow-boundary-cases.json`，用于约束“满云、高湿、低云或降水信号”这类容易高报但实际不可看的场景。
+
+## 本地检查
+
+在微信开发者工具编译前，可先运行：
+
+```bash
+node scripts/check-miniprogram.mjs
+```
+
+该脚本检查 `app.json` 页面注册、页面四件套、JSON 解析和 WXML 基础闭合结构。最终仍建议用微信开发者工具编译一次，尤其是改动 WXML 后。
 
 ## 使用方式
 

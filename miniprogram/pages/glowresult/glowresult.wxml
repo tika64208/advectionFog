@@ -1,0 +1,141 @@
+<!--霞光预测结果页-->
+<view class="container" wx:if="{{glowData}}">
+  <view class="location-header">
+    <text class="location-name">{{glowData.location.name}}</text>
+    <text class="coordinates">{{latStr}}°N, {{lonStr}}°E</text>
+  </view>
+
+  <view class="map-section card">
+    <view class="map-section-header">
+      <text class="map-section-icon">🌅</text>
+      <text class="map-section-title">朝霞晚霞</text>
+    </view>
+    <view class="map-card-grid">
+      <view class="map-card sunrise" bindtap="goToGlowMap" data-window="sunrise">
+        <view class="map-heat heat-a"></view>
+        <view class="map-heat heat-b"></view>
+        <view class="map-pin">📍</view>
+        <view class="map-label-bar">
+          <text class="map-card-title">朝霞地图</text>
+          <text class="map-card-prob">{{glowData.glow.sunrise.probability}}%</text>
+        </view>
+      </view>
+      <view class="map-card sunset" bindtap="goToGlowMap" data-window="sunset">
+        <view class="map-heat heat-a"></view>
+        <view class="map-heat heat-b"></view>
+        <view class="map-pin">📍</view>
+        <view class="map-label-bar">
+          <text class="map-card-title">晚霞地图</text>
+          <text class="map-card-prob">{{glowData.glow.sunset.probability}}%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="glow-hero card {{glowData.glow.summary.level}}">
+    <view class="hero-header">
+      <text class="hero-icon">{{glowData.glow.summary.icon}}</text>
+      <view class="hero-copy">
+        <text class="hero-title">{{glowData.glow.summary.displayLabel}} {{glowData.glow.summary.levelText}}</text>
+        <text class="hero-window">{{glowData.glow.summary.bestWindow}}</text>
+      </view>
+    </view>
+    <text class="hero-prob">{{glowData.glow.summary.probability}}%</text>
+    <text class="hero-desc">{{glowData.glow.summary.description}}</text>
+  </view>
+
+  <view class="glow-pair">
+    <view class="glow-card card {{glowData.glow.sunrise.level}} {{activeGlow.type === 'sunrise' ? 'active' : ''}}" bindtap="selectGlow" data-type="sunrise">
+      <view class="glow-card-header">
+        <text class="glow-icon">{{glowData.glow.sunrise.icon}}</text>
+        <view class="glow-title-wrap">
+          <text class="glow-title">{{glowData.glow.sunrise.displayLabel}}</text>
+          <text class="glow-window">{{glowData.glow.sunrise.bestWindow}}</text>
+        </view>
+      </view>
+      <text class="glow-prob">{{glowData.glow.sunrise.probability}}%</text>
+      <text class="glow-level">{{glowData.glow.sunrise.levelText}}</text>
+    </view>
+    <view class="glow-card card {{glowData.glow.sunset.level}} {{activeGlow.type === 'sunset' ? 'active' : ''}}" bindtap="selectGlow" data-type="sunset">
+      <view class="glow-card-header">
+        <text class="glow-icon">{{glowData.glow.sunset.icon}}</text>
+        <view class="glow-title-wrap">
+          <text class="glow-title">{{glowData.glow.sunset.displayLabel}}</text>
+          <text class="glow-window">{{glowData.glow.sunset.bestWindow}}</text>
+        </view>
+      </view>
+      <text class="glow-prob">{{glowData.glow.sunset.probability}}%</text>
+      <text class="glow-level">{{glowData.glow.sunset.levelText}}</text>
+    </view>
+  </view>
+
+  <view class="conditions-section card" wx:if="{{activeGlow}}">
+    <view class="section-header-row">
+      <text class="section-title">{{activeGlow.displayLabel}}条件分析</text>
+      <text class="section-chip">{{activeGlow.peakTime}}</text>
+    </view>
+    <view class="conditions-list">
+      <view class="condition-item {{item.status}}" wx:for="{{activeGlow.conditions}}" wx:key="name">
+        <view class="condition-icon-wrap">
+          <text class="condition-icon">{{item.icon}}</text>
+        </view>
+        <view class="condition-content">
+          <text class="condition-name">{{item.name}}</text>
+          <text class="condition-detail">{{item.detail}}</text>
+        </view>
+        <text class="condition-score">{{item.score}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="sky-data card">
+    <text class="section-title">当前天空背景</text>
+    <view class="weather-grid">
+      <view class="weather-card">
+        <text class="card-label">气温</text>
+        <text class="card-value">{{glowData.current.temperature_2m}}°C</text>
+      </view>
+      <view class="weather-card">
+        <text class="card-label">湿度</text>
+        <text class="card-value">{{glowData.current.relative_humidity_2m}}%</text>
+      </view>
+      <view class="weather-card">
+        <text class="card-label">风速</text>
+        <text class="card-value">{{windSpeed}} m/s</text>
+      </view>
+      <view class="weather-card">
+        <text class="card-label">风向</text>
+        <text class="card-value">{{glowData.windDirection}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="cloud-section card" wx:if="{{currentCloud}}">
+    <text class="section-title">当前云量</text>
+    <view class="cloud-layer">
+      <text class="layer-name">高云</text>
+      <view class="layer-bar-wrap"><view class="layer-bar high-cloud" style="width: {{currentCloud.high}}%"></view></view>
+      <text class="layer-value">{{currentCloud.high}}%</text>
+    </view>
+    <view class="cloud-layer">
+      <text class="layer-name">中云</text>
+      <view class="layer-bar-wrap"><view class="layer-bar mid-cloud" style="width: {{currentCloud.mid}}%"></view></view>
+      <text class="layer-value">{{currentCloud.mid}}%</text>
+    </view>
+    <view class="cloud-layer">
+      <text class="layer-name">低云</text>
+      <view class="layer-bar-wrap"><view class="layer-bar low-cloud" style="width: {{currentCloud.low}}%"></view></view>
+      <text class="layer-value">{{currentCloud.low}}%</text>
+    </view>
+  </view>
+
+  <view class="action-section">
+    <button class="btn-primary" bindtap="onBack">重新查询</button>
+  </view>
+</view>
+
+<view class="empty-state" wx:else>
+  <text class="empty-icon">🌅</text>
+  <text class="empty-text">暂无霞光预测数据</text>
+  <button class="btn-primary" bindtap="onBack">返回首页</button>
+</view>

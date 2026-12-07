@@ -1,43 +1,43 @@
 <!--结果页-->
-<view class="container" wx:if="{{resultData}}">
+<view class="container" wx:if="{{fogData}}">
   <!-- 位置信息 -->
   <view class="location-header">
-    <text class="location-name">{{resultData.location.name}}</text>
+    <text class="location-name">{{fogData.location.name}}</text>
     <text class="coordinates">{{latStr}}°N, {{lonStr}}°E</text>
   </view>
 
   <!-- 降雨 vs 平流雾说明（模型有降水时） -->
-  <view class="weather-context card" wx:if="{{resultData.prediction.weatherContext && resultData.prediction.weatherContext.dominant === 'rain'}}">
-    <text class="wc-line"><text class="wc-icon">☔</text> 降雨为主：{{resultData.prediction.weatherContext.detail}}</text>
-    <text class="wc-sub" wx:if="{{resultData.prediction.rawFogProbability != null}}">未修正雾指数约 {{resultData.prediction.rawFogProbability}}%，已按降水下调展示。</text>
+  <view class="weather-context card" wx:if="{{fogData.prediction.weatherContext && fogData.prediction.weatherContext.dominant === 'rain'}}">
+    <text class="wc-line"><text class="wc-icon">☔</text> 降雨为主：{{fogData.prediction.weatherContext.detail}}</text>
+    <text class="wc-sub" wx:if="{{fogData.prediction.rawFogProbability != null}}">未修正雾指数约 {{fogData.prediction.rawFogProbability}}%，已按降水下调展示。</text>
   </view>
 
   <!-- 平流雾细分 -->
-  <view class="fog-type-card card {{resultData.prediction.fogType.type}}" wx:if="{{resultData.prediction.fogType}}">
+  <view class="fog-type-card card {{fogData.prediction.fogType.type}}" wx:if="{{fogData.prediction.fogType}}">
     <view class="fog-type-header">
-      <text class="fog-type-icon">{{resultData.prediction.fogType.icon}}</text>
+      <text class="fog-type-icon">{{fogData.prediction.fogType.icon}}</text>
       <view class="fog-type-main">
-        <text class="fog-type-name">{{resultData.prediction.fogType.name}}</text>
-        <text class="fog-type-confidence">分类可信度 {{resultData.prediction.fogType.confidence}}%</text>
+        <text class="fog-type-name">{{fogData.prediction.fogType.name}}</text>
+        <text class="fog-type-confidence">分类可信度 {{fogData.prediction.fogType.confidence}}%</text>
       </view>
     </view>
-    <text class="fog-type-detail">{{resultData.prediction.fogType.detail}}</text>
+    <text class="fog-type-detail">{{fogData.prediction.fogType.detail}}</text>
   </view>
 
   <!-- 雾预测结果 -->
-  <view class="prediction-card card {{resultData.prediction.level}}">
+  <view class="prediction-card card {{fogData.prediction.level}}">
     <view class="status-row">
       <view class="status-indicator">
         <view class="indicator-ring"></view>
         <text class="status-icon">{{statusIcon}}</text>
       </view>
       <view class="status-info">
-        <text class="status-level">平流雾 {{resultData.prediction.levelText}}</text>
-        <text class="status-prob">综合概率指数：{{resultData.prediction.probability}}%</text>
+        <text class="status-level">平流雾 {{fogData.prediction.levelText}}</text>
+        <text class="status-prob">综合概率指数：{{fogData.prediction.probability}}%</text>
       </view>
     </view>
     <view class="description-box">
-      <text class="description-text">{{resultData.prediction.description}}</text>
+      <text class="description-text">{{fogData.prediction.description}}</text>
     </view>
   </view>
 
@@ -48,9 +48,9 @@
       <text class="alert-title">{{forecastAlert.title}}</text>
     </view>
     <text class="alert-message">{{forecastAlert.message}}</text>
-    <view class="alert-windows" wx:if="{{forecastWindows.length > 1}}">
-      <text class="alert-sub" wx:for="{{forecastWindows}}" wx:key="startHour" wx:if="{{index > 0}}">
-        另有 {{item.hours}}小时{{item.level === 'high' ? '高' : '中'}}概率时段（{{item.startHour < 10 ? '0' : ''}}{{item.startHour}}:00 起）
+    <view class="alert-windows" wx:if="{{forecastWindows.length}}">
+      <text class="alert-sub" wx:for="{{forecastWindows}}" wx:key="startHour">
+        另有 {{item.hours}}小时{{item.levelText}}概率时段（{{item.startHourText}}:00 起）
       </text>
     </view>
   </view>
@@ -61,14 +61,14 @@
       <text class="card-icon">🌡️</text>
       <view class="card-content">
         <text class="card-label">气温</text>
-        <text class="card-value">{{resultData.current.temperature_2m}}°C</text>
+        <text class="card-value">{{fogData.current.temperature_2m}}°C</text>
       </view>
     </view>
     <view class="weather-card card">
       <text class="card-icon">💧</text>
       <view class="card-content">
         <text class="card-label">露点温度</text>
-        <text class="card-value">{{resultData.current.dew_point_2m}}°C</text>
+        <text class="card-value">{{fogData.current.dew_point_2m}}°C</text>
       </view>
     </view>
     <view class="weather-card card">
@@ -89,14 +89,14 @@
       <text class="card-icon">🧭</text>
       <view class="card-content">
         <text class="card-label">风向</text>
-        <text class="card-value">{{resultData.windDirection}}</text>
+        <text class="card-value">{{fogData.windDirection}}</text>
       </view>
     </view>
     <view class="weather-card card">
       <text class="card-icon">💦</text>
       <view class="card-content">
         <text class="card-label">相对湿度</text>
-        <text class="card-value">{{resultData.current.relative_humidity_2m}}%</text>
+        <text class="card-value">{{fogData.current.relative_humidity_2m}}%</text>
       </view>
     </view>
   </view>
@@ -111,7 +111,7 @@
       <view class="forecast-list">
         <view 
           class="forecast-item" 
-          wx:for="{{resultData.prediction.hourlyProbabilities}}" 
+          wx:for="{{fogData.prediction.hourlyProbabilities}}"
           wx:key="time"
         >
           <text class="forecast-time">{{item.hour}}:00</text>
@@ -284,7 +284,7 @@
     <view class="conditions-list">
       <view 
         class="condition-item {{item.status}}" 
-        wx:for="{{resultData.prediction.conditions}}" 
+        wx:for="{{fogData.prediction.conditions}}"
         wx:key="name"
       >
         <view class="condition-icon-wrap">

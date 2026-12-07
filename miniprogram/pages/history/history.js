@@ -3,6 +3,7 @@
  */
 import { CITIES } from '../../utils/cities'
 import { calculateFogProbability } from '../../utils/fog-calculator'
+import { calculateGlowForecast } from '../../utils/glow-calculator'
 
 const ARCHIVE_API = 'https://archive-api.open-meteo.com/v1/archive'
 
@@ -10,9 +11,12 @@ Page({
   data: {
     // 表单数据
     selectedDate: '',
+    selectedDateText: '请选择日期',
     maxDate: '',
     cityList: [],
     cityIndex: 0,
+    cityName: '请选择城市',
+    historyMode: 'fog',
     loading: false,
     
     // 查询结果
@@ -34,7 +38,12 @@ Page({
     windRange: '',
     
     // 逐时列表
-    hourlyList: []
+    hourlyList: [],
+
+    // 霞光分析
+    glowResult: null,
+    glowSummary: null,
+    glowWindows: []
   },
 
   onLoad() {
@@ -59,8 +68,10 @@ Page({
     this.setData({
       maxDate,
       selectedDate,
+      selectedDateText: selectedDate,
       cityList,
-      cityIndex: 2 // 默认选择厦门
+      cityIndex: 2, // 默认选择厦门
+      cityName: cityList[2].name
     })
   },
 
@@ -72,11 +83,26 @@ Page({
   },
 
   onDateChange(e) {
-    this.setData({ selectedDate: e.detail.value })
+    this.setData({
+      selectedDate: e.detail.value,
+      selectedDateText: e.detail.value || '请选择日期'
+    })
   },
 
   onCityChange(e) {
-    this.setData({ cityIndex: parseInt(e.detail.value) })
+    const cityIndex = parseInt(e.detail.value)
+    const city = this.data.cityList[cityIndex]
+    this.setData({
+      cityIndex,
+      cityName: city ? city.name : '请选择城市'
+    })
+  },
+
+  setHistoryMode(e) {
+    const mode = e.currentTarget.dataset.mode
+    if (mode && mode !== this.data.historyMode) {
+      this.setData({ historyMode: mode })
+    }
   },
 
   async onQuery() {
@@ -105,7 +131,7 @@ Page({
   fetchHistoryData(lat, lon, date) {
     return new Promise((resolve, reject) => {
       wx.request({
-        url: `${ARCHIVE_API}?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,showers,weather_code&timezone=Asia/Shanghai`,
+        url: `${ARCHIVE_API}?latitude=${lat}&longitude=${lon}&start_date=${date}&end_date=${date}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,visibility,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,rain,showers,weather_code&daily=sunrise,sunset&timezone=Asia/Shanghai`,
         method: 'GET',
         timeout: 15000,
         success: (res) => {
@@ -176,6 +202,7 @@ Page({
 
     // 对峰值小时做完整条件分析
     const analysis = calculateFogProbability(null, hourly, peakIdx)
+    const glowResult = calculateGlowForecast(data)
 
     // 概览
     const tempRange = `${Math.min(...temps.slice(0, hours)).toFixed(1)}°C ~ ${Math.max(...temps.slice(0, hours)).toFixed(1)}°C`
@@ -232,7 +259,10 @@ Page({
       analysisHour: String(peakIdx).padStart(2, '0'),
       analysisProbability: analysis.probability,
       analysisFogType: analysis.fogType,
-      analysisConditions: analysis.conditions
+      analysisConditions: analysis.conditions,
+      glowResult,
+      glowSummary: glowResult ? glowResult.summary : null,
+      glowWindows: glowResult ? [glowResult.sunrise, glowResult.sunset] : []
     })
   },
 

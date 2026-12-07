@@ -9,7 +9,7 @@
       <text class="form-label">查询日期</text>
       <picker mode="date" value="{{selectedDate}}" start="2020-01-01" end="{{maxDate}}" bindchange="onDateChange">
         <view class="picker-value">
-          <text>{{selectedDate || '请选择日期'}}</text>
+          <text>{{selectedDateText}}</text>
           <text class="picker-arrow">▼</text>
         </view>
       </picker>
@@ -20,10 +20,23 @@
       <text class="form-label">查询城市</text>
       <picker mode="selector" range="{{cityList}}" range-key="name" value="{{cityIndex}}" bindchange="onCityChange">
         <view class="picker-value">
-          <text>{{cityList[cityIndex].name || '请选择城市'}}</text>
+          <text>{{cityName}}</text>
           <text class="picker-arrow">▼</text>
         </view>
       </picker>
+    </view>
+
+    <!-- 预测类型 -->
+    <view class="form-item">
+      <text class="form-label">查询类型</text>
+      <view class="mode-selector">
+        <button class="mode-btn {{historyMode === 'fog' ? 'active' : ''}}" data-mode="fog" bindtap="setHistoryMode">
+          平流雾
+        </button>
+        <button class="mode-btn {{historyMode === 'glow' ? 'active' : ''}}" data-mode="glow" bindtap="setHistoryMode">
+          朝霞晚霞
+        </button>
+      </view>
     </view>
     
     <!-- 查询按钮 -->
@@ -41,7 +54,7 @@
     </view>
 
     <!-- 平流雾分析 -->
-    <view class="fog-analysis card {{fogLevel}}">
+    <view class="fog-analysis card {{fogLevel}}" wx:if="{{historyMode === 'fog'}}">
       <view class="fog-header">
         <text class="fog-icon">{{fogIcon}}</text>
         <view class="fog-info">
@@ -58,12 +71,56 @@
     </view>
 
     <!-- 平流雾形成条件分析 -->
-    <view class="conditions-section card" wx:if="{{analysisConditions}}">
+    <view class="conditions-section card" wx:if="{{historyMode === 'fog' && analysisConditions}}">
       <text class="section-title">🔍 平流雾形成条件分析（{{analysisHour}}:00 峰值 {{analysisProbability}}%）</text>
       <view class="conditions-list">
         <view 
           class="condition-item {{item.status}}" 
           wx:for="{{analysisConditions}}" 
+          wx:key="name"
+        >
+          <view class="condition-icon-wrap">
+            <text class="condition-icon">{{item.icon}}</text>
+          </view>
+          <view class="condition-content">
+            <text class="condition-name">{{item.name}}</text>
+            <text class="condition-detail">{{item.detail}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 霞光分析 -->
+    <view class="glow-analysis card {{glowSummary.level}}" wx:if="{{historyMode === 'glow' && glowSummary}}">
+      <view class="glow-header">
+        <text class="glow-icon">{{glowSummary.icon}}</text>
+        <view class="glow-info">
+          <text class="glow-title">{{glowSummary.displayLabel}} {{glowSummary.probability}}%</text>
+          <text class="glow-desc">{{glowSummary.bestWindow}} · {{glowSummary.description}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="glow-window-section card" wx:if="{{historyMode === 'glow' && glowWindows.length}}">
+      <text class="section-title">🌅 霞光窗口</text>
+      <view class="glow-window-list">
+        <view class="glow-window-item {{item.level}}" wx:for="{{glowWindows}}" wx:key="type">
+          <view class="glow-window-main">
+            <text class="glow-window-name">{{item.displayLabel}}</text>
+            <text class="glow-window-prob">{{item.probability}}%</text>
+          </view>
+          <text class="glow-window-time">{{item.bestWindow}} · {{item.levelText}}</text>
+          <text class="glow-window-desc">{{item.description}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="conditions-section card" wx:if="{{historyMode === 'glow' && glowSummary.conditions}}">
+      <text class="section-title">🔍 霞光条件分析（{{glowSummary.displayLabel}}）</text>
+      <view class="conditions-list">
+        <view
+          class="condition-item {{item.status}}"
+          wx:for="{{glowSummary.conditions}}"
           wx:key="name"
         >
           <view class="condition-icon-wrap">
@@ -101,7 +158,7 @@
     </view>
 
     <!-- 逐时数据表格 -->
-    <view class="hourly-section card">
+    <view class="hourly-section card" wx:if="{{historyMode === 'fog'}}">
       <text class="section-title">⏰ 逐时数据</text>
       <scroll-view class="hourly-table" scroll-x>
         <view class="table-header">
@@ -132,7 +189,7 @@
     </view>
 
     <!-- 图例说明 -->
-    <view class="legend card">
+    <view class="legend card" wx:if="{{historyMode === 'fog'}}">
       <text class="legend-title">图例说明</text>
       <view class="legend-items">
         <view class="legend-item">

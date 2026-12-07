@@ -5,8 +5,10 @@ App({
   globalData: {
     location: null,
     weatherData: null,
-    resultData: null,
+    fogResultData: null,
+    glowResultData: null,
     hourlyData: null,
+    dailyData: null,
     // 默认位置：厦门
     defaultLocation: {
       lat: 24.4795,
